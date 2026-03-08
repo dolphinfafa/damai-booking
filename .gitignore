@@ -1,0 +1,74 @@
+# ===== Python =====
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyo
+*.pyd
+.Python
+*.egg
+*.egg-info/
+dist/
+build/
+eggs/
+parts/
+var/
+sdist/
+develop-eggs/
+.installed.cfg
+lib/
+lib64/
+
+# ===== 虚拟环境 =====
+.env
+.venv
+env/
+venv/
+ENV/
+# conda 环境不在项目目录内，无需忽略
+
+# ===== 敏感数据（绝对不能提交）=====
+data/attendees.enc          # 观演人身份证（加密文件，仍不提交）
+data/*.enc
+*.key
+*.secret
+.env.local
+config.local.json
+
+# ===== 运行时生成文件 =====
+logs/
+screenshots/
+!screenshots/.gitkeep       # 保留占位文件，让目录被 git 追踪
+
+# ===== 数据文件（含账号/设备配置，不提交到公共仓库）=====
+data/tasks.json
+data/devices.json
+
+# ===== 打包产物 =====
+dist/
+*.exe
+*.spec
+build/
+
+# ===== IDE / 编辑器 =====
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# ===== 测试 / 覆盖率 =====
+.pytest_cache/
+.coverage
+htmlcov/
+.tox/
+
+# ===== 类型检查 =====
+.mypy_cache/
+.dmypy.json
+dmypy.json
+
+# ===== Jupyter =====
+.ipynb_checkpoints
+*.ipynb
