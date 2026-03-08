@@ -29,7 +29,7 @@ import traceback
 # 鲁棒性原则：先验证依赖可用，避免运行时 ImportError 导致难以排查的错误
 # ===========================================================================
 try:
-    from AndroidBot import AndroidBotMain
+    from PyAibote import AndroidBotMain
 except ImportError:
     print("=" * 60)
     print("[错误] 未检测到 PyAibote 包，请先安装依赖：")
@@ -87,7 +87,7 @@ class DamaiConnectionTest(AndroidBotMain):
     鲁棒性：每个测试步骤独立 try/except，单步失败不影响后续步骤。
     """
 
-    def script(self):
+    def script_main(self):
         log("INFO", "=" * 50)
         log("INFO", "手机已连接！开始执行连接测试...")
         log("INFO", "=" * 50)
@@ -97,11 +97,11 @@ class DamaiConnectionTest(AndroidBotMain):
         # ------------------------------------------------------------------ #
         log("INFO", "[步骤 1/6] 获取设备屏幕尺寸...")
         try:
-            window_size = self.getWindowSize()
+            window_size = self.get_window_size()
             if window_size:
                 log("INFO", f"  ✅ 屏幕尺寸：{window_size}")
             else:
-                log("WARN", "  ⚠️  getWindowSize 返回空，但连接正常")
+                log("WARN", "  ⚠️  get_window_size 返回空，但连接正常")
         except Exception:
             log("ERROR", f"  ❌ 获取屏幕尺寸失败：{traceback.format_exc(limit=1)}")
 
@@ -110,7 +110,7 @@ class DamaiConnectionTest(AndroidBotMain):
         # ------------------------------------------------------------------ #
         log("INFO", "[步骤 2/6] 获取当前前台包名...")
         try:
-            package = self.getPackage()
+            package = self.get_package()
             log("INFO", f"  ✅ 当前包名：{package}")
         except Exception:
             log("ERROR", f"  ❌ 获取包名失败：{traceback.format_exc(limit=1)}")
@@ -120,11 +120,11 @@ class DamaiConnectionTest(AndroidBotMain):
         # ------------------------------------------------------------------ #
         log("INFO", f"[步骤 3/6] 启动大麦 App（包名：{DAMAI_PACKAGE}）...")
         try:
-            result = self.startApp(DAMAI_PACKAGE)
+            result = self.start_app(DAMAI_PACKAGE)
             if result:
-                log("INFO", "  ✅ startApp 指令发送成功")
+                log("INFO", "  ✅ start_app 指令发送成功")
             else:
-                log("WARN", "  ⚠️  startApp 返回 False，请确认大麦 App 已安装在手机上")
+                log("WARN", "  ⚠️  start_app 返回 False，请确认大麦 App 已安装在手机上")
         except Exception:
             log("ERROR", f"  ❌ 启动大麦 App 失败：{traceback.format_exc(limit=1)}")
 
@@ -139,21 +139,22 @@ class DamaiConnectionTest(AndroidBotMain):
         # ------------------------------------------------------------------ #
         log("INFO", "[步骤 5/6] 对当前屏幕截图...")
         try:
-            # 先截图保存到手机本地
-            shot_ok = self.saveScreenshot(ANDROID_SCREENSHOT_PATH)
-            if shot_ok:
-                log("INFO", "  ✅ 手机端截图完成")
-                # 拉取到 PC
+            # save_screenshot 只需传文件名，会自动保存在 /storage/emulated/0/ 下
+            img_filename = "test_shot.png"
+            shot_path = self.save_screenshot(img_filename)
+            if shot_path:
+                log("INFO", f"  ✅ 手机端截图完成，路径：{shot_path}")
+                # 将手机截图拉取到 PC
                 ensure_screenshots_dir()
                 ts_str = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
                 local_path = os.path.join(SCREENSHOTS_DIR, f"test_{ts_str}.png")
-                pull_ok = self.pullFile(ANDROID_SCREENSHOT_PATH, local_path)
+                pull_ok = self.pull_file(shot_path, local_path)
                 if pull_ok:
                     log("INFO", f"  ✅ 截图已保存到 PC：{local_path}")
                 else:
                     log("WARN", "  ⚠️  截图拉取失败，请检查手机存储权限")
             else:
-                log("WARN", "  ⚠️  saveScreenshot 返回 False")
+                log("WARN", "  ⚠️  save_screenshot 返回 None，截图失败")
         except Exception:
             log("ERROR", f"  ❌ 截图步骤异常：{traceback.format_exc(limit=1)}")
 
@@ -162,7 +163,7 @@ class DamaiConnectionTest(AndroidBotMain):
         # ------------------------------------------------------------------ #
         log("INFO", "[步骤 6/6] 验证大麦 App 是否在前台运行...")
         try:
-            is_running = self.appIsRunnig(DAMAI_PACKAGE)
+            is_running = self.app_is_running(DAMAI_PACKAGE)
             if is_running:
                 log("INFO", "  ✅ 大麦 App 正在前台运行，连接测试全部通过！")
             else:
@@ -203,5 +204,6 @@ if __name__ == "__main__":
     print("  （按 Ctrl+C 退出）")
     print()
 
-    # AndroidBotMain.run 会阻塞并监听，每连接一台手机新开一个线程执行 script()
-    DamaiConnectionTest(LISTEN_PORT)
+    # execute() 是 AndroidBotMain 提供的类方法，负责启动 TCP 服务器
+    # IP 填 "0.0.0.0" 表示监听所有网卡（手机通过局域网 IP 连入）
+    DamaiConnectionTest.execute("0.0.0.0", LISTEN_PORT)
