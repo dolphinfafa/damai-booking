@@ -1,240 +1,71 @@
-# 大麦网抢票软件 — 项目总览
+# damai-booking - Project Overview
 
-> 编码：UTF-8 | 最后更新：2026-03-08 | 版本：v0.2（M1 进行中）
+> Encoding: UTF-8
+> Last updated: 2026-03-24
+> Version: v0.3
 
----
+## Architecture
 
-## 🏗️ 项目架构
+The project now uses a simpler and more maintainable structure centered on `uiautomator2`.
 
-### 整体架构
+```text
+Windows PC
+  ├─ Python project
+  │  ├─ src/device/u2_driver.py
+  │  ├─ src/booking/page_actions.py
+  │  ├─ src/config/settings.py
+  │  └─ src/utils/logger.py
+  └─ ADB + uiautomator2 client
 
-```
-┌─────────────────────────────────────────────────────────┐
-│                   PC 控制端（Windows）                    │
-│                                                          │
-│   ┌───────────────────────────────────────────────────┐  │
-│   │                   PyQt6 图形界面                   │  │
-│   │  设备列表 │ 演出任务列表 │ 实时日志 │ 系统设置      │  │
-│   └─────────────────────┬─────────────────────────────┘  │
-│                          │                               │
-│   ┌──────────────────────▼──────────────────────────┐    │
-│   │              核心调度层（Core）                   │    │
-│   │    TicketBot │ Scheduler │ NTPSync               │    │
-│   └────────┬──────────────┬──────────────┬──────────┘    │
-│            │              │              │                │
-│   ┌────────▼───┐  ┌───────▼────┐  ┌─────▼──────────┐    │
-│   │ 设备管理    │  │  抢票流程  │  │  配置管理       │    │
-│   │ Device Mgr │  │  Booking   │  │  Config Mgr     │    │
-│   └────────┬───┘  └───────┬────┘  └─────────────────┘    │
-│            │              │                               │
-│   ┌────────▼───────────────▼──────────────────────────┐   │
-│   │               AIBote Driver 封装层                 │   │
-│   └────────────────────────┬──────────────────────────┘   │
-└────────────────────────────┼──────────────────────────────┘
-                             │ USB / WiFi ADB
-          ┌──────────────────▼──────────────────┐
-          │         Android 手机（1~4台）          │
-          │  大麦 App  com.damai.main             │
-          └──────────────────────────────────────┘
+Android phone
+  ├─ USB debugging / ADB connection
+  ├─ uiautomator2 service
+  └─ Damai app
 ```
 
----
+## What changed
 
-## 📁 项目目录结构
+The original plan and documents were written around AIBote. That is no longer the active implementation direction.
 
-```
-damai-booking/
-├── scripts/                        # ✅ 已创建
-│   └── test_aibote_connection.py   # AIBote 连接测试脚本（M1）
-├── src/                            # 🔄 规划中，随里程碑创建
-│   ├── core/           # 核心调度（入口、定时、NTP 对时）
-│   ├── device/         # 设备管理与 AIBote 驱动封装
-│   ├── booking/        # 抢票流程状态机与页面操作
-│   ├── config/         # 配置管理、数据模型、加密存储
-│   ├── notification/   # 消息推送（桌面通知/微信/Bark）
-│   ├── ui/             # PyQt6 图形界面
-│   └── utils/          # 公共工具（日志、截图、随机延迟）
-├── data/                           # 配置数据（不提交敏感信息）
-│   ├── tasks.json      # 抢票任务配置
-│   ├── devices.json    # 设备绑定配置
-│   └── attendees.enc   # 观演人信息（AES-256 加密）
-├── logs/               # 运行日志（按日归档，已 gitignore）
-├── screenshots/        # 关键节点截图（已 gitignore，含 .gitkeep）
-├── tests/              # 单元测试
-├── .gitignore          # ✅ 已创建
-├── README.md           # ✅ 已创建
-├── requirements.txt    # ✅ 已创建（PyAibote 2.0.2 已安装）
-└── PRD.md              # 产品需求文档
-```
+Current practical direction:
 
----
+- `uiautomator2` is the main framework.
+- `AIBote` scripts remain in the repo only as debugging history.
+- New development should go into `src/` and new scripts should use the `U2Driver`.
 
-## 🔄 抢票核心流程
+## Current files that matter most
 
-```
-开抢前 60s
-    │
-    ▼
-[预热] 启动大麦 App → 导航至演出详情页 → NTP 对时
-    │
-    ▼ 时间到达 t=0
-[秒杀] 点击"立即购买"
-    │
-    ▼
-[选档] 按优先级选择目标票档
-    │
-    ├─ 已售罄 → 尝试备选票档 → ×5 重试
-    │
-    ▼
-[下单] 选数量 → 选观演人 → 提交订单
-    │
-    ▼
-[支付] 立即支付（免密 / 自动填密码）
-    │
-    ├─ 成功 ✅ → 截图存档 → 推送通知
-    │
-    └─ 失败 ❌ → 重试（最多 5 次）→ 通知用户介入
-```
+- `src/device/u2_driver.py`: main device driver wrapper
+- `src/booking/page_actions.py`: shared page actions
+- `scripts/test_u2_connection.py`: minimal connection and hierarchy probe
+- `scripts/launch_damai_u2.py`: launch Damai and capture a screenshot
+- `main.py`: minimal project entry point
 
----
+## Verified progress
 
-## 🗄️ 数据存储
+As of 2026-03-24:
 
-本项目使用**本地文件存储**（无服务器），无数据库，所有数据保存在 `data/` 目录下：
+- Host environment migrated to `uiautomator2` dependencies.
+- `uiautomator2 init` is resolved.
+- `uiautomator2 doctor` is healthy.
+- `scripts/test_u2_connection.py` runs successfully.
 
-### tasks.json — 抢票任务配置（示例）
+This means the project has passed the basic migration checkpoint:
 
-```json
-{
-  "tasks": [
-    {
-      "task_id": "uuid-xxxx",
-      "name": "周杰伦2026上海站",
-      "show_id": "P_202600012345",
-      "open_time": "2026-04-01T10:00:00+08:00",
-      "target_tiers": ["680元", "880元"],
-      "ticket_count": 2,
-      "attendee_ids": ["att-uuid-1", "att-uuid-2"],
-      "device_ids": [],
-      "status": "pending"
-    }
-  ]
-}
-```
+- device connection works
+- automation service works
+- Python-side project structure works
 
-### devices.json — 设备配置（示例）
+## Risks
 
-```json
-{
-  "devices": [
-    {
-      "device_id": "emulator-5554",
-      "name": "红米K60",
-      "bound_account": "138xxxx8888",
-      "status": "connected"
-    }
-  ]
-}
-```
+- Damai may expose only part of its UI tree depending on the page type.
+- Some pages may still require coordinate tapping, fallback selectors, or screenshot-based verification.
+- Text input may still need separate verification even if app start, click, and screenshot work.
 
-### attendees.enc — 观演人信息
+## Next milestone focus
 
-加密存储，内容使用 AES-256 加密，明文结构为：
+The next useful milestone is no longer “make AIBote controllable”. It is:
 
-```json
-{
-  "attendees": [
-    {
-      "attendee_id": "att-uuid-1",
-      "name": "张三",
-      "id_card": "310xxx199001010001"
-    }
-  ]
-}
-```
-
-> **安全说明**：身份证信息仅保存在本地，程序不存储账号密码，不向任何服务器上传个人信息。
-
----
-
-## ⚙️ 系统配置
-
-配置通过 `src/config/config_manager.py` 统一管理，以下是所有可调整的参数：
-
-| 配置项 | 说明 | 默认值 |
-|--------|------|--------|
-| `ntp_server` | 时间同步服务器 | `ntp.aliyun.com` |
-| `warmup_seconds` | 开抢前预热时间（秒） | `60` |
-| `max_retries` | 失败后最大重试次数 | `5` |
-| `action_delay_min` | 操作间最小随机延迟（ms） | `100` |
-| `action_delay_max` | 操作间最大随机延迟（ms） | `300` |
-| `screenshot_dir` | 截图保存目录 | `./screenshots/` |
-| `log_dir` | 日志保存目录 | `./logs/` |
-| `notification.toast` | 是否启用 Windows 桌面通知 | `true` |
-| `notification.webhook_url` | 企业微信/Bark webhook URL | `""` |
-
----
-
-## 🛠️ 开发环境
-
-### 环境设置
-
-```bash
-# 1. 创建 conda 虚拟环境（Python 3.10.0）
-conda create -n damai-booking python=3.10.0
-
-# 2. 激活环境
-conda activate damai-booking
-
-# 3. 安装依赖
-pip install -r requirements.txt
-
-# 4. 运行程序
-python main.py
-```
-
-### 关键依赖（规划中）
-
-| 依赖包 | 版本 | 用途 | 状态 |
-|--------|------|------|------|
-| `PyAibote`（含 `AndroidBot`） | 2.0.2 | Android 自动化控制核心 | ✅ 已安装 |
-| `Pillow` | 12.1.1 | 截图处理与图像对比 | ✅ 随 PyAibote 安装 |
-| `PyQt6` | — | PC 端图形界面 | ⬜ M3 启用 |
-| `ntplib` | — | NTP 时间同步 | ⬜ M4 启用 |
-| `cryptography` | — | AES-256 加密存储 | ⬜ M1 后期启用 |
-| `requests` | — | Webhook 消息推送 | ⬜ M5 启用 |
-| `pytest` | — | 单元测试框架 | ⬜ M6 启用 |
-
----
-
-## 📅 开发里程碑
-
-```
-M1 基础框架          [🔄 进行中]  ─── 环境搭建 ✅ / 连接测试脚本 ✅ / 手机连通验证待完成
-M2 核心抢票流程      [⬜ 未开始]  ─── 单设备完整购票链路
-M3 PC 端配置 UI      [⬜ 未开始]  ─── PyQt6 图形界面
-M4 稳定性增强        [⬜ 未开始]  ─── 重试/崩溃恢复/NTP
-M5 多设备并发        [⬜ 未开始]  ─── 并发抢票 + 消息推送
-M6 测试与发布        [⬜ 未开始]  ─── 打包为 .exe（PyInstaller）
-```
-
----
-
-## ⚠️ 已知风险
-
-| 风险 | 应对策略 |
-|------|---------|
-| 大麦 App UI 大版本变更 | 优先文本定位 + 相对 XPath，拒绝使用绝对坐标 |
-| 自动化行为被风控识别 | 操作间添加 100~300ms 随机延迟 |
-| 复杂滑块/图形验证码 | OCR 自动处理 + 人工介入保底 |
-| 支付渠道风险验证 | 优先使用免密支付 |
-
----
-
-## 📋 配置文件参考路径
-
-| 文件 | 说明 |
-|------|------|
-| `PRD.md` | 完整产品需求文档 |
-| `.agent/workflows/project-index.md` | Agent 开发索引（机器阅读用） |
-| `.agent/workflows/project-overview.md` | 本文档（人类阅读用） |
+1. inspect the Damai page structure with `uiautomator2`
+2. identify stable selectors for launch / buy / tier selection
+3. move probe scripts into reusable booking flow modules

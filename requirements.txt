@@ -1,14 +1,9 @@
-# 大麦网抢票软件 Python 依赖
-# 运行环境：conda 虚拟环境 damai-booking (Python 3.10.0)
-# 安装命令：pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
+# damai-booking Python dependencies
+# recommended install:
+# pip install -r requirements.txt -i https://pypi.tuna.tsinghua.edu.cn/simple
 
-# ===== 核心自动化框架 =====
-PyAibote                 # AIBote Android 自动化 SDK
-
-# ===== 工具库（后续里程碑逐步启用） =====
-# ntplib               # NTP 时间同步（M4）
-# cryptography         # AES-256 加密（M1）
-# Pillow               # 图像处理 / 截图对比（M2）
-# PyQt6                # PC 端图形界面（M3）
-# requests             # Webhook 消息推送（M5）
-# pytest               # 单元测试框架
+uiautomator2>=3.2.9
+adbutils>=2.9.3
+pillow>=11.1.0
+requests>=2.32.0
+pytest>=8.3.0
