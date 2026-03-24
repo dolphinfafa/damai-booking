@@ -1,71 +1,102 @@
 # damai-booking - Project Overview
 
 > Encoding: UTF-8
-> Last updated: 2026-03-24
-> Version: v0.3
+> Last updated: 2026-03-25
+> Version: v0.4
 
 ## Architecture
 
-The project now uses a simpler and more maintainable structure centered on `uiautomator2`.
+The project now uses a hybrid control model:
 
 ```text
 Windows PC
-  ├─ Python project
-  │  ├─ src/device/u2_driver.py
-  │  ├─ src/booking/page_actions.py
-  │  ├─ src/config/settings.py
-  │  └─ src/utils/logger.py
-  └─ ADB + uiautomator2 client
+  ├── Python project
+  │   ├── src/device/u2_driver.py
+  │   ├── src/config/settings.py
+  │   ├── src/booking/page_actions.py
+  │   └── scripts/*.py
+  ├── uiautomator2 client
+  └── adb.exe (currently F:\platform-tools\adb.exe)
 
 Android phone
-  ├─ USB debugging / ADB connection
-  ├─ uiautomator2 service
-  └─ Damai app
+  ├── USB debugging / ADB connection
+  ├── uiautomator2 service
+  ├── Damai app
+  └── phone-side settings that allow adb input injection
 ```
+
+Control model in practice:
+
+- use `uiautomator2` to read hierarchy, texts, package/activity, and screenshots
+- use direct `adb shell input` as the reliable fallback for tap / swipe / keyevent
 
 ## What changed
 
-The original plan and documents were written around AIBote. That is no longer the active implementation direction.
+Compared with the previous AIBote-oriented plan:
 
-Current practical direction:
-
-- `uiautomator2` is the main framework.
-- `AIBote` scripts remain in the repo only as debugging history.
-- New development should go into `src/` and new scripts should use the `U2Driver`.
+- AIBote is no longer the active implementation path
+- `uiautomator2` is the main framework
+- the driver now contains explicit ADB fallback logic
+- the repo gained multiple focused probe scripts instead of only connection checks
 
 ## Current files that matter most
 
-- `src/device/u2_driver.py`: main device driver wrapper
-- `src/booking/page_actions.py`: shared page actions
-- `scripts/test_u2_connection.py`: minimal connection and hierarchy probe
-- `scripts/launch_damai_u2.py`: launch Damai and capture a screenshot
-- `main.py`: minimal project entry point
+- `src/device/u2_driver.py`
+  - central device wrapper
+  - direct ADB fallback
+  - hierarchy parsing helpers
+  - click-target lookup helpers
+- `src/config/settings.py`
+  - package names
+  - screenshot/log directories
+  - configured `adb_path`
+- `scripts/test_direct_adb_input.py`
+  - proves whether host-side ADB input is actually changing the phone screen
+- `scripts/probe_damai_page.py`
+  - inspects current Damai page, popups, clickable elements, and keyword matches
+- `scripts/search_event_by_name.py`
+  - automates the search flow and current result-matching experiments
 
 ## Verified progress
 
-As of 2026-03-24:
+As of 2026-03-25:
 
-- Host environment migrated to `uiautomator2` dependencies.
-- `uiautomator2 init` is resolved.
-- `uiautomator2 doctor` is healthy.
-- `scripts/test_u2_connection.py` runs successfully.
+- `uiautomator2` environment setup is complete
+- Damai home page can be opened and inspected
+- search entry can be opened from Damai home
+- target keyword can be input into the search field
+- after phone-side settings were changed, direct ADB tap/swipe now succeeds
+- screenshot hashes prove that host-side input is now real, not only logical success
 
-This means the project has passed the basic migration checkpoint:
+This moves the project from framework migration into page-level workflow tuning.
 
-- device connection works
-- automation service works
-- Python-side project structure works
+## Known risks
 
-## Risks
+- Damai search results can contain:
+  - the search input itself
+  - tour summary cards
+  - city sub-cards
+  - recommendation or grab-feed entries
+- naive text matching can open the wrong page
+- the user observed that auto-search is slower than desired
+- for real booking, a semi-manual flow may be both faster and more robust
 
-- Damai may expose only part of its UI tree depending on the page type.
-- Some pages may still require coordinate tapping, fallback selectors, or screenshot-based verification.
-- Text input may still need separate verification even if app start, click, and screenshot work.
+## Recommended near-term flow
+
+Preferred near-term flow:
+
+1. user manually opens the exact target event page
+2. script starts from that page
+3. script identifies the purchase entry (`预约抢票`, `立即购买`, `去预约`, etc.)
+4. script handles the purchase path from there
+
+This avoids spending more time on search-page disambiguation before purchase-page automation is stable.
 
 ## Next milestone focus
 
-The next useful milestone is no longer “make AIBote controllable”. It is:
+The next milestone is:
 
-1. inspect the Damai page structure with `uiautomator2`
-2. identify stable selectors for launch / buy / tier selection
-3. move probe scripts into reusable booking flow modules
+1. build a dedicated event-detail probe
+2. capture stable selectors on the target event detail page
+3. automate purchase-entry click from the detail page
+4. then move on to city selection, ticket tier, quantity, and audience selection

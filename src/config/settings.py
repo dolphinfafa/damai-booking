@@ -10,6 +10,7 @@ LOGS_DIR = ROOT_DIR / "logs"
 @dataclass(frozen=True)
 class AppSettings:
     android_serial: str | None = None
+    adb_path: str | None = r"F:\platform-tools\adb.exe"
     damai_package: str = "cn.damai"
     settings_package: str = "com.android.settings"
     screenshot_dir: Path = SCREENSHOTS_DIR

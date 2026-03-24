@@ -19,7 +19,7 @@ from src.device.u2_driver import U2Driver
 
 def main():
     settings = AppSettings()
-    driver = U2Driver(serial=settings.android_serial)
+    driver = U2Driver(serial=settings.android_serial, adb_path=settings.adb_path)
     device = driver.connect()
 
     print("=" * 60)
